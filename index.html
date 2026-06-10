@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>30城客户热力图</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0f1923;
+            --card: #1a2a3a;
+            --border: #2a3f55;
+            --accent: #3b82f6;
+            --accent-light: #60a5fa;
+            --text: #e2e8f0;
+            --text-dim: #94a3b8;
+            --danger: #ef4444;
+            --star: #fbbf24;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Header */
+        .header {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-shrink: 0;
+            z-index: 1000;
+        }
+
+        .header-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--accent-light);
+            white-space: nowrap;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .select-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .select-group label {
+            font-size: 13px;
+            color: var(--text-dim);
+            white-space: nowrap;
+        }
+
+        .select-group select {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 13px;
+            min-width: 120px;
+            cursor: pointer;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .select-group select:focus {
+            border-color: var(--accent);
+        }
+
+        .stats-bar {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+        }
+
+        .stat-value {
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--accent-light);
+        }
+
+        .stat-value.star {
+            color: var(--star);
+        }
+
+        /* Map */
+        .map-container {
+            flex: 1;
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Legend */
+        .legend {
+            position: absolute;
+            bottom: 24px;
+            right: 24px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 16px;
+            z-index: 999;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .legend-title {
+            font-size: 12px;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+        }
+
+        .legend-bar {
+            width: 180px;
+            height: 12px;
+            border-radius: 6px;
+            background: linear-gradient(to right, #1a3a5c, #2563eb, #7c3aed, #dc2626);
+        }
+
+        .legend-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 4px;
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+
+        .legend-star {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 8px;
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+
+        .legend-star svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        /* Tooltip */
+        .district-tooltip {
+            background: var(--card) !important;
+            border: 1px solid var(--border) !important;
+            border-radius: 8px !important;
+            color: var(--text) !important;
+            padding: 8px 12px !important;
+            font-size: 13px !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3) !important;
+        }
+
+        .district-tooltip .tip-name {
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .district-tooltip .tip-count {
+            color: var(--accent-light);
+        }
+
+        .district-tooltip .tip-store {
+            color: var(--star);
+            margin-top: 2px;
+        }
+
+        .leaflet-tooltip-top:before {
+            border-top-color: var(--border) !important;
+        }
+
+        /* Placeholder */
+        .placeholder {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 500;
+            pointer-events: none;
+        }
+
+        .placeholder-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            opacity: 0.3;
+        }
+
+        .placeholder-text {
+            font-size: 18px;
+            color: var(--text-dim);
+            opacity: 0.6;
+        }
+
+        /* Loading */
+        .loading-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15,25,35,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-title">30城客户热力图</div>
+    <div class="header-controls">
+        <div class="select-group">
+            <label>省份</label>
+            <select id="provinceSelect">
+                <option value="">请选择省份</option>
+            </select>
+        </div>
+        <div class="select-group">
+            <label>城市</label>
+            <select id="citySelect" disabled>
+                <option value="">请先选择省份</option>
+            </select>
+        </div>
+    </div>
+    <div class="stats-bar">
+        <div class="stat-item">
+            <span>区域数</span>
+            <span class="stat-value" id="statDistricts">-</span>
+        </div>
+        <div class="stat-item">
+            <span>客户总数</span>
+            <span class="stat-value" id="statUsers">-</span>
+        </div>
+        <div class="stat-item">
+            <span>门店数</span>
+            <span class="stat-value star" id="statStores">-</span>
+        </div>
+    </div>
+</div>
+
+<div class="map-container">
+    <div id="map"></div>
+    <div class="placeholder" id="placeholder">
+        <div class="placeholder-icon">&#127758;</div>
+        <div class="placeholder-text">请选择省份和城市查看热力图</div>
+    </div>
+    <div class="legend hidden" id="legend">
+        <div class="legend-title">客户密度</div>
+        <div class="legend-bar"></div>
+        <div class="legend-labels">
+            <span>少</span>
+            <span>多</span>
+        </div>
+        <div class="legend-star">
+            <svg viewBox="0 0 24 24" fill="#fbbf24"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>
+            <span>门店位置</span>
+        </div>
+    </div>
+    <div class="loading-overlay hidden" id="loading">
+        <div class="loading-spinner"></div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function() {
+    // ==================== State ====================
+    let map, geoLayer;
+    let appData = null;
+    const geoCache = {};
+
+    // ==================== DOM ====================
+    const provinceSelect = document.getElementById('provinceSelect');
+    const citySelect = document.getElementById('citySelect');
+    const placeholder = document.getElementById('placeholder');
+    const legend = document.getElementById('legend');
+    const loading = document.getElementById('loading');
+
+    // ==================== Init Map ====================
+    map = L.map('map', {
+        center: [35.86, 104.19],
+        zoom: 4,
+        zoomControl: true,
+        attributionControl: false
+    });
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        maxZoom: 18,
+        subdomains: 'abcd'
+    }).addTo(map);
+
+    // ==================== Star Icon ====================
+    const starIcon = L.divIcon({
+        html: `<svg viewBox="0 0 24 24" width="28" height="28" style="filter: drop-shadow(0 0 4px rgba(251,191,36,0.6))"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" fill="#fbbf24" stroke="#b45309" stroke-width="0.5"/></svg>`,
+        className: '',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14]
+    });
+
+    // ==================== Color Scale ====================
+    function getColor(ratio) {
+        // ratio: 0..1, gradient: deep blue -> blue -> purple -> red
+        if (ratio <= 0) return 'rgba(26,58,92,0.7)';
+        if (ratio < 0.25) {
+            const t = ratio / 0.25;
+            return interpolateColor([26,58,92], [37,99,235], t, 0.75);
+        } else if (ratio < 0.5) {
+            const t = (ratio - 0.25) / 0.25;
+            return interpolateColor([37,99,235], [124,58,237], t, 0.8);
+        } else if (ratio < 0.75) {
+            const t = (ratio - 0.5) / 0.25;
+            return interpolateColor([124,58,237], [219,39,119], t, 0.85);
+        } else {
+            const t = (ratio - 0.75) / 0.25;
+            return interpolateColor([219,39,119], [220,38,38], t, 0.9);
+        }
+    }
+
+    function interpolateColor(c1, c2, t, alpha) {
+        const r = Math.round(c1[0] + (c2[0] - c1[0]) * t);
+        const g = Math.round(c1[1] + (c2[1] - c1[1]) * t);
+        const b = Math.round(c1[2] + (c2[2] - c1[2]) * t);
+        return `rgba(${r},${g},${b},${alpha})`;
+    }
+
+    // ==================== Name Matching ====================
+    function stripSuffix(name) {
+        return name.replace(/(市|区|县|地区|自治州|土家族苗族自治县|苗族土家族自治县|土家族自治县|新区|开发区)$/g, '');
+    }
+
+    function matchDistrict(geoName, userDataKey) {
+        if (geoName === userDataKey) return true;
+        if (stripSuffix(geoName) === stripSuffix(userDataKey)) return true;
+        if (geoName.includes(userDataKey) || userDataKey.includes(geoName)) return true;
+        return false;
+    }
+
+    function findUserCount(districtName, cityUserData) {
+        if (!cityUserData) return 0;
+        // Direct match first
+        if (cityUserData[districtName] !== undefined) return cityUserData[districtName];
+        // Stripped match
+        const stripped = stripSuffix(districtName);
+        for (const [key, val] of Object.entries(cityUserData)) {
+            if (matchDistrict(districtName, key)) return val;
+        }
+        return 0;
+    }
+
+    function findStores(districtName, cityStores) {
+        if (!cityStores) return [];
+        const stripped = stripSuffix(districtName);
+        return cityStores.filter(s => {
+            if (s.district === districtName) return true;
+            return stripSuffix(s.district) === stripped;
+        });
+    }
+
+    // ==================== Load Data ====================
+    async function loadAppData() {
+        if (appData) return appData;
+        const resp = await fetch('data/app_data.json');
+        appData = await resp.json();
+        return appData;
+    }
+
+    async function loadGeoJson(cityName) {
+        if (geoCache[cityName]) return geoCache[cityName];
+        const resp = await fetch(`geojson/${cityName}.geojson`);
+        const data = await resp.json();
+        geoCache[cityName] = data;
+        return data;
+    }
+
+    // ==================== Render City ====================
+    async function renderCity(cityName) {
+        showLoading(true);
+        placeholder.classList.add('hidden');
+
+        try {
+            const [data, appInfo] = await Promise.all([loadGeoJson(cityName), loadAppData()]);
+
+            // Clear previous layers
+            if (geoLayer) {
+                map.removeLayer(geoLayer);
+                geoLayer = null;
+            }
+
+            const cityUserData = appInfo.userData[cityName] || {};
+            const cityStores = appInfo.storeData[cityName] || [];
+
+            // Calculate max user count for color scaling
+            let maxCount = 0;
+            const districtCounts = {};
+            data.features.forEach(f => {
+                const name = f.properties.name;
+                const count = findUserCount(name, cityUserData);
+                districtCounts[name] = count;
+                if (count > maxCount) maxCount = count;
+            });
+            if (maxCount === 0) maxCount = 1;
+
+            // Collect all store markers
+            const storeMarkers = [];
+            let totalUsers = 0;
+            let matchedStores = 0;
+
+            geoLayer = L.layerGroup();
+
+            // Add district polygons
+            L.geoJSON(data, {
+                style: function(feature) {
+                    const name = feature.properties.name;
+                    const count = districtCounts[name] || 0;
+                    const ratio = count / maxCount;
+                    return {
+                        fillColor: getColor(ratio),
+                        fillOpacity: 1,
+                        color: 'rgba(255,255,255,0.15)',
+                        weight: 1
+                    };
+                },
+                onEachFeature: function(feature, layer) {
+                    const name = feature.properties.name;
+                    const count = districtCounts[name] || 0;
+                    totalUsers += count;
+
+                    const stores = findStores(name, cityStores);
+                    matchedStores += stores.length;
+
+                    // Tooltip
+                    let tipHtml = `<div class="tip-name">${name}</div>`;
+                    tipHtml += `<div class="tip-count">客户数: ${count}</div>`;
+                    if (stores.length > 0) {
+                        stores.forEach(s => {
+                            tipHtml += `<div class="tip-store">★ ${s.name}</div>`;
+                        });
+                    }
+                    layer.bindTooltip(tipHtml, {
+                        className: 'district-tooltip',
+                        sticky: true,
+                        direction: 'top',
+                        offset: [0, -10]
+                    });
+
+                    // Hover effect
+                    layer.on('mouseover', function() {
+                        this.setStyle({
+                            weight: 2,
+                            color: 'rgba(255,255,255,0.6)'
+                        });
+                    });
+                    layer.on('mouseout', function() {
+                        this.setStyle({
+                            weight: 1,
+                            color: 'rgba(255,255,255,0.15)'
+                        });
+                    });
+
+                    // Add store star markers at district center
+                    if (stores.length > 0 && feature.properties.center) {
+                        const [lng, lat] = feature.properties.center;
+                        const marker = L.marker([lat, lng], { icon: starIcon });
+                        const storeNames = stores.map(s => s.name).join('<br>');
+                        marker.bindTooltip(
+                            `<div class="tip-store">${stores.map(s => '★ ' + s.name).join('<br>')}</div>`,
+                            { className: 'district-tooltip', direction: 'top', offset: [0, -16] }
+                        );
+                        geoLayer.addLayer(marker);
+                    }
+                }
+            }).addTo(geoLayer);
+
+            geoLayer.addTo(map);
+
+            // Fit bounds
+            const bounds = L.geoJSON(data).getBounds();
+            map.fitBounds(bounds, { padding: [20, 20] });
+
+            // Update stats
+            document.getElementById('statDistricts').textContent = data.features.length;
+            document.getElementById('statUsers').textContent = totalUsers.toLocaleString();
+            document.getElementById('statStores').textContent = matchedStores;
+
+            legend.classList.remove('hidden');
+
+        } catch (e) {
+            console.error('加载城市数据失败:', e);
+        }
+
+        showLoading(false);
+    }
+
+    function showLoading(show) {
+        loading.classList.toggle('hidden', !show);
+    }
+
+    // ==================== Selectors ====================
+    async function initSelectors() {
+        const data = await loadAppData();
+
+        // Populate provinces
+        const municipalities = ['北京', '天津', '上海', '重庆'];
+        data.cityList.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.province;
+            opt.textContent = item.province;
+            provinceSelect.appendChild(opt);
+        });
+
+        provinceSelect.addEventListener('change', function() {
+            const prov = this.value;
+            citySelect.innerHTML = '';
+
+            if (!prov) {
+                citySelect.disabled = true;
+                citySelect.innerHTML = '<option value="">请先选择省份</option>';
+                return;
+            }
+
+            const provData = data.cityList.find(p => p.province === prov);
+            if (!provData) return;
+
+            citySelect.disabled = false;
+
+            if (municipalities.includes(prov)) {
+                // 直辖市：直接加载
+                citySelect.innerHTML = `<option value="${prov}">${prov}</option>`;
+                renderCity(prov);
+            } else {
+                citySelect.innerHTML = '<option value="">请选择城市</option>';
+                provData.cities.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c;
+                    opt.textContent = c;
+                    citySelect.appendChild(opt);
+                });
+            }
+        });
+
+        citySelect.addEventListener('change', function() {
+            const city = this.value;
+            if (city) {
+                renderCity(city);
+            }
+        });
+    }
+
+    // ==================== Boot ====================
+    initSelectors();
+
+})();
+</script>
+</body>
+</html>
