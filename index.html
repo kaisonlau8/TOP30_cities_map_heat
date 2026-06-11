@@ -109,6 +109,95 @@
             color: var(--star);
         }
 
+        /* Toggles */
+        .header-toggles {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .toggle-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--text-dim);
+            cursor: pointer;
+            padding: 4px 10px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            user-select: none;
+        }
+
+        .toggle-item:hover {
+            background: rgba(255,255,255,0.05);
+        }
+
+        .toggle-item input {
+            display: none;
+        }
+
+        .toggle-switch {
+            width: 32px;
+            height: 18px;
+            background: var(--border);
+            border-radius: 9px;
+            position: relative;
+            transition: background 0.25s;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            width: 14px;
+            height: 14px;
+            background: #64748b;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: all 0.25s;
+        }
+
+        .toggle-item input:checked + .toggle-switch {
+            background: var(--accent);
+        }
+
+        .toggle-item input:checked + .toggle-switch::after {
+            background: #fff;
+            left: 16px;
+        }
+
+        /* Map Labels */
+        .map-label {
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8), 0 0 6px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+        .map-label-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: #fff;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .map-label-count {
+            font-size: 13px;
+            color: #fbbf24;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .map-label-store {
+            font-size: 11px;
+            color: #fbbf24;
+            text-align: center;
+            max-width: 140px;
+            white-space: normal;
+            word-break: keep-all;
+            line-height: 1.3;
+        }
+
         /* Map */
         .map-container {
             flex: 1;
@@ -118,6 +207,10 @@
         #map {
             width: 100%;
             height: 100%;
+        }
+
+        .dark-map-tiles {
+            filter: invert(1) hue-rotate(180deg) brightness(0.7) contrast(1.2) saturate(0.8);
         }
 
         /* Legend */
@@ -143,7 +236,7 @@
             width: 180px;
             height: 12px;
             border-radius: 6px;
-            background: linear-gradient(to right, #1a3a5c, #2563eb, #7c3aed, #dc2626);
+            background: linear-gradient(to right, #ffffdc, #fee060, #fdae34, #f46d43, #d63031, #9d0f19);
         }
 
         .legend-labels {
@@ -243,6 +336,103 @@
 
         @keyframes spin { to { transform: rotate(360deg); } }
 
+        /* Zoom Slider */
+        .zoom-slider-wrap {
+            position: absolute;
+            top: 80px;
+            left: 10px;
+            z-index: 1000;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            pointer-events: auto;
+        }
+
+        .zoom-slider-wrap label {
+            font-size: 10px;
+            color: var(--text-dim);
+            letter-spacing: 1px;
+        }
+
+        .zoom-range-rotator {
+            width: 36px;
+            height: 150px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: visible;
+            pointer-events: auto;
+        }
+
+        .zoom-range-rotator input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 150px;
+            height: 8px;
+            margin: 0;
+            background: var(--border);
+            border-radius: 4px;
+            outline: none;
+            cursor: grab;
+            transform: rotate(90deg);
+            transform-origin: center center;
+            pointer-events: auto;
+            touch-action: none;
+        }
+
+        .zoom-range-rotator input[type="range"]:active {
+            cursor: grabbing;
+        }
+
+        .zoom-range-rotator input[type="range"]::-webkit-slider-runnable-track {
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        .zoom-range-rotator input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            margin-top: -5px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: grab;
+            border: 2px solid #fff;
+            box-shadow: 0 0 6px rgba(59,130,246,0.5);
+        }
+
+        .zoom-range-rotator input[type="range"]::-moz-range-track {
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        .zoom-range-rotator input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: grab;
+            border: 2px solid #fff;
+            box-shadow: 0 0 6px rgba(59,130,246,0.5);
+        }
+
+        .zoom-val {
+            font-size: 11px;
+            color: var(--text);
+            font-weight: 600;
+            min-width: 28px;
+            text-align: center;
+        }
+
         .hidden { display: none !important; }
     </style>
 </head>
@@ -264,6 +454,12 @@
             </select>
         </div>
     </div>
+    <div class="header-toggles">
+        <label class="toggle-item"><input type="checkbox" id="toggleName" checked><span class="toggle-switch"></span>区名</label>
+        <label class="toggle-item"><input type="checkbox" id="toggleCount" checked><span class="toggle-switch"></span>用户数</label>
+        <label class="toggle-item"><input type="checkbox" id="toggleStoreName" checked><span class="toggle-switch"></span>店名</label>
+        <label class="toggle-item"><input type="checkbox" id="toggleStar" checked><span class="toggle-switch"></span>门店标记</label>
+    </div>
     <div class="stats-bar">
         <div class="stat-item">
             <span>区域数</span>
@@ -282,6 +478,13 @@
 
 <div class="map-container">
     <div id="map"></div>
+    <div class="zoom-slider-wrap" id="zoomSliderWrap">
+        <div class="zoom-val" id="zoomVal">4.0</div>
+        <div class="zoom-range-rotator">
+            <input type="range" id="zoomRange" min="3" max="18" step="0.1" value="4">
+        </div>
+        <label>缩放</label>
+    </div>
     <div class="placeholder" id="placeholder">
         <div class="placeholder-icon">&#127758;</div>
         <div class="placeholder-text">请选择省份和城市查看热力图</div>
@@ -307,8 +510,9 @@
 <script>
 (function() {
     // ==================== State ====================
-    let map, geoLayer;
+    let map, geoLayer, labelLayer, starLayer;
     let appData = null;
+    let currentCityData = null; // {cityName, districtCounts, cityStores, data, starItems}
     const geoCache = {};
 
     // ==================== DOM ====================
@@ -319,16 +523,29 @@
     const loading = document.getElementById('loading');
 
     // ==================== Init Map ====================
+    const ZOOM_MIN = 3;
+    const ZOOM_MAX = 18;
+
     map = L.map('map', {
         center: [35.86, 104.19],
         zoom: 4,
+        minZoom: ZOOM_MIN,
+        maxZoom: ZOOM_MAX,
+        zoomSnap: 0.1,
+        zoomDelta: 0.1,
+        wheelPxPerZoomLevel: 60,
         zoomControl: true,
-        attributionControl: false
+        attributionControl: false,
+        scrollWheelZoom: true,
+        doubleClickZoom: true,
+        boxZoom: true,
+        keyboard: true
     });
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {
         maxZoom: 18,
-        subdomains: 'abcd'
+        subdomains: '1234',
+        className: 'dark-map-tiles'
     }).addTo(map);
 
     // ==================== Star Icon ====================
@@ -341,20 +558,23 @@
 
     // ==================== Color Scale ====================
     function getColor(ratio) {
-        // ratio: 0..1, gradient: deep blue -> blue -> purple -> red
-        if (ratio <= 0) return 'rgba(26,58,92,0.7)';
-        if (ratio < 0.25) {
-            const t = ratio / 0.25;
-            return interpolateColor([26,58,92], [37,99,235], t, 0.75);
-        } else if (ratio < 0.5) {
-            const t = (ratio - 0.25) / 0.25;
-            return interpolateColor([37,99,235], [124,58,237], t, 0.8);
-        } else if (ratio < 0.75) {
-            const t = (ratio - 0.5) / 0.25;
-            return interpolateColor([124,58,237], [219,39,119], t, 0.85);
+        // 优雅热力渐变：浅黄 → 橙色 → 深红，类似经典热力图配色
+        if (ratio <= 0) return 'rgba(255,255,220,0.25)';
+        if (ratio < 0.2) {
+            const t = ratio / 0.2;
+            return interpolateColor([255,255,220], [254,224,96], t, 0.55 + t * 0.15);
+        } else if (ratio < 0.4) {
+            const t = (ratio - 0.2) / 0.2;
+            return interpolateColor([254,224,96], [253,174,52], t, 0.65 + t * 0.1);
+        } else if (ratio < 0.6) {
+            const t = (ratio - 0.4) / 0.2;
+            return interpolateColor([253,174,52], [244,109,67], t, 0.7 + t * 0.1);
+        } else if (ratio < 0.8) {
+            const t = (ratio - 0.6) / 0.2;
+            return interpolateColor([244,109,67], [214,48,49], t, 0.75 + t * 0.1);
         } else {
-            const t = (ratio - 0.75) / 0.25;
-            return interpolateColor([219,39,119], [220,38,38], t, 0.9);
+            const t = (ratio - 0.8) / 0.2;
+            return interpolateColor([214,48,49], [157,15,25], t, 0.8 + t * 0.15);
         }
     }
 
@@ -398,6 +618,54 @@
         });
     }
 
+    // ==================== Centroid ====================
+    function getCentroid(geometry) {
+        if (geometry.type === 'Polygon') {
+            return polygonCentroid(geometry.coordinates[0]);
+        } else if (geometry.type === 'MultiPolygon') {
+            let totalArea = 0;
+            let cx = 0, cy = 0;
+            for (const poly of geometry.coordinates) {
+                const c = polygonCentroid(poly[0]);
+                const a = polygonArea(poly[0]);
+                if (a === 0) continue;
+                cx += c[0] * a;
+                cy += c[1] * a;
+                totalArea += a;
+            }
+            if (totalArea === 0) return null;
+            return [cx / totalArea, cy / totalArea];
+        }
+        return null;
+    }
+
+    function polygonCentroid(coords) {
+        let cx = 0, cy = 0, a = 0;
+        const n = coords.length;
+        for (let i = 0; i < n - 1; i++) {
+            const [x0, y0] = coords[i];
+            const [x1, y1] = coords[i + 1];
+            const cross = x0 * y1 - x1 * y0;
+            cx += (x0 + x1) * cross;
+            cy += (y0 + y1) * cross;
+            a += cross;
+        }
+        a *= 0.5;
+        if (Math.abs(a) < 1e-12) return [coords[0][0], coords[0][1]];
+        const factor = 1 / (6 * a);
+        return [cx * factor, cy * factor];
+    }
+
+    function polygonArea(coords) {
+        let a = 0;
+        for (let i = 0; i < coords.length - 1; i++) {
+            const [x0, y0] = coords[i];
+            const [x1, y1] = coords[i + 1];
+            a += x0 * y1 - x1 * y0;
+        }
+        return Math.abs(a) * 0.5;
+    }
+
     // ==================== Load Data ====================
     async function loadAppData() {
         if (appData) return appData;
@@ -427,6 +695,14 @@
                 map.removeLayer(geoLayer);
                 geoLayer = null;
             }
+            if (labelLayer) {
+                map.removeLayer(labelLayer);
+                labelLayer = null;
+            }
+            if (starLayer) {
+                map.removeLayer(starLayer);
+                starLayer = null;
+            }
 
             const cityUserData = appInfo.userData[cityName] || {};
             const cityStores = appInfo.storeData[cityName] || [];
@@ -442,12 +718,12 @@
             });
             if (maxCount === 0) maxCount = 1;
 
-            // Collect all store markers
-            const storeMarkers = [];
             let totalUsers = 0;
             let matchedStores = 0;
+            const starItems = [];
 
             geoLayer = L.layerGroup();
+            starLayer = L.layerGroup();
 
             // Add district polygons
             L.geoJSON(data, {
@@ -458,8 +734,8 @@
                     return {
                         fillColor: getColor(ratio),
                         fillOpacity: 1,
-                        color: 'rgba(255,255,255,0.15)',
-                        weight: 1
+                        color: 'rgba(255,255,255,0.25)',
+                        weight: 1.5
                     };
                 },
                 onEachFeature: function(feature, layer) {
@@ -470,12 +746,12 @@
                     const stores = findStores(name, cityStores);
                     matchedStores += stores.length;
 
-                    // Tooltip
+                    // Tooltip (hover detail)
                     let tipHtml = `<div class="tip-name">${name}</div>`;
                     tipHtml += `<div class="tip-count">客户数: ${count}</div>`;
                     if (stores.length > 0) {
                         stores.forEach(s => {
-                            tipHtml += `<div class="tip-store">★ ${s.name}</div>`;
+                            tipHtml += `<div class="tip-store">${s.name}</div>`;
                         });
                     }
                     layer.bindTooltip(tipHtml, {
@@ -488,32 +764,44 @@
                     // Hover effect
                     layer.on('mouseover', function() {
                         this.setStyle({
-                            weight: 2,
-                            color: 'rgba(255,255,255,0.6)'
+                            weight: 2.5,
+                            color: 'rgba(255,255,255,0.7)'
                         });
                     });
                     layer.on('mouseout', function() {
                         this.setStyle({
-                            weight: 1,
-                            color: 'rgba(255,255,255,0.15)'
+                            weight: 1.5,
+                            color: 'rgba(255,255,255,0.25)'
                         });
                     });
 
-                    // Add store star markers at district center
-                    if (stores.length > 0 && feature.properties.center) {
-                        const [lng, lat] = feature.properties.center;
+                    // Add store star markers at district geometric centroid (into starLayer)
+                    const starCentroid = getCentroid(feature.geometry);
+                    if (stores.length > 0 && starCentroid) {
+                        const [lng, lat] = starCentroid;
                         const marker = L.marker([lat, lng], { icon: starIcon });
-                        const storeNames = stores.map(s => s.name).join('<br>');
                         marker.bindTooltip(
-                            `<div class="tip-store">${stores.map(s => '★ ' + s.name).join('<br>')}</div>`,
+                            `<div class="tip-store">${stores.map(s => s.name).join('<br>')}</div>`,
                             { className: 'district-tooltip', direction: 'top', offset: [0, -16] }
                         );
-                        geoLayer.addLayer(marker);
+                        starItems.push(marker);
                     }
                 }
             }).addTo(geoLayer);
 
             geoLayer.addTo(map);
+
+            // Add star markers to starLayer
+            starItems.forEach(m => starLayer.addLayer(m));
+            if (document.getElementById('toggleStar').checked) {
+                starLayer.addTo(map);
+            }
+
+            // Save current data for label toggling
+            currentCityData = { cityName, districtCounts, cityStores, data, starItems };
+
+            // Build label layer
+            buildLabels();
 
             // Fit bounds
             const bounds = L.geoJSON(data).getBounds();
@@ -525,12 +813,69 @@
             document.getElementById('statStores').textContent = matchedStores;
 
             legend.classList.remove('hidden');
+            updateZoomSliderVisibility();
 
         } catch (e) {
             console.error('加载城市数据失败:', e);
         }
 
         showLoading(false);
+    }
+
+    // ==================== Build Labels ====================
+    function buildLabels() {
+        if (!currentCityData) return;
+
+        if (labelLayer) {
+            map.removeLayer(labelLayer);
+            labelLayer = null;
+        }
+
+        const { districtCounts, cityStores, data } = currentCityData;
+        const showName = document.getElementById('toggleName').checked;
+        const showCount = document.getElementById('toggleCount').checked;
+        const showStoreName = document.getElementById('toggleStoreName').checked;
+
+        if (!showName && !showCount && !showStoreName) return;
+
+        labelLayer = L.layerGroup();
+
+        data.features.forEach(f => {
+            const centroid = getCentroid(f.geometry);
+            if (!centroid) return;
+            const [lng, lat] = centroid;
+            const name = f.properties.name;
+            const count = districtCounts[name] || 0;
+            const stores = findStores(name, cityStores);
+
+            let html = '';
+            if (showName) {
+                html += `<div class="map-label-name">${name}</div>`;
+            }
+            if (showCount) {
+                html += `<div class="map-label-count">${count}</div>`;
+            }
+            if (showStoreName && stores.length > 0) {
+                stores.forEach(s => {
+                    html += `<div class="map-label-store">${s.name}</div>`;
+                });
+            }
+
+            if (!html) return;
+
+            const label = L.marker([lat, lng], {
+                icon: L.divIcon({
+                    className: 'map-label',
+                    html: html,
+                    iconSize: [0, 0],
+                    iconAnchor: [0, 0]
+                }),
+                interactive: false
+            });
+            labelLayer.addLayer(label);
+        });
+
+        labelLayer.addTo(map);
     }
 
     function showLoading(show) {
@@ -586,6 +931,62 @@
                 renderCity(city);
             }
         });
+
+        // Toggle switches
+        ['toggleName', 'toggleCount', 'toggleStoreName'].forEach(id => {
+            document.getElementById(id).addEventListener('change', buildLabels);
+        });
+
+        document.getElementById('toggleStar').addEventListener('change', function() {
+            if (!starLayer) return;
+            if (this.checked) {
+                map.addLayer(starLayer);
+            } else {
+                map.removeLayer(starLayer);
+            }
+        });
+    }
+
+    // ==================== Zoom Slider ====================
+    const zoomRange = document.getElementById('zoomRange');
+    const zoomVal = document.getElementById('zoomVal');
+    const zoomSliderWrap = document.getElementById('zoomSliderWrap');
+    let syncingZoomSlider = false;
+
+    function formatZoom(z) {
+        return Number(z).toFixed(1);
+    }
+
+    function setZoomFromSlider() {
+        const z = parseFloat(zoomRange.value);
+        syncingZoomSlider = true;
+        map.setZoom(z);
+        zoomVal.textContent = formatZoom(z);
+        syncingZoomSlider = false;
+    }
+
+    zoomRange.addEventListener('input', setZoomFromSlider);
+    zoomRange.addEventListener('change', setZoomFromSlider);
+
+    // 防止拖动滑块时触发地图拖拽
+    ['mousedown', 'touchstart', 'pointerdown'].forEach(evt => {
+        zoomSliderWrap.addEventListener(evt, e => e.stopPropagation());
+    });
+
+    map.on('zoom', function() {
+        if (syncingZoomSlider) return;
+        const z = map.getZoom();
+        zoomRange.value = z;
+        zoomVal.textContent = formatZoom(z);
+    });
+
+    // Show/hide zoom slider with legend
+    function updateZoomSliderVisibility() {
+        if (legend.classList.contains('hidden')) {
+            zoomSliderWrap.classList.add('hidden');
+        } else {
+            zoomSliderWrap.classList.remove('hidden');
+        }
     }
 
     // ==================== Boot ====================
