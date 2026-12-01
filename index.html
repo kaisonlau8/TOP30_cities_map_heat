@@ -4,55 +4,68 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>30城客户热力图</title>
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="./assets/brand/favicon.ico">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="./assets/boardui-tokens.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         :root {
-            --bg: #0f1923;
-            --card: #1a2a3a;
-            --border: #2a3f55;
-            --accent: #3b82f6;
-            --accent-light: #60a5fa;
-            --text: #e2e8f0;
-            --text-dim: #94a3b8;
-            --danger: #ef4444;
-            --star: #fbbf24;
+            --bg: var(--color-background-secondary-default);
+            --card: var(--color-background-primary-default);
+            --border: var(--color-separator-border);
+            --accent: var(--color-accent-600);
+            --accent-text: var(--color-button-ghost-foreground);
+            --text: var(--color-text-primary);
+            --text-dim: var(--color-text-secondary);
+            --star: var(--color-status-yellow-text);
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            font: var(--type-body);
             background: var(--bg);
             color: var(--text);
             height: 100vh;
+            height: 100dvh;
             display: flex;
             flex-direction: column;
             overflow: hidden;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--color-border-focus-ring);
+            outline-offset: 2px;
         }
 
         /* Header */
         .header {
             background: var(--card);
             border-bottom: 1px solid var(--border);
-            padding: 12px 24px;
+            padding: 12px 16px;
             display: flex;
             align-items: center;
-            gap: 20px;
+            gap: 8px 16px;
+            flex-wrap: wrap;
             flex-shrink: 0;
             z-index: 1000;
         }
 
         .header-title {
-            font-size: 18px;
-            font-weight: 700;
-            color: var(--accent-light);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font: var(--type-title-3);
+            color: var(--text);
             white-space: nowrap;
         }
+
+        .header-title img { display: block; width: auto; flex: none; }
 
         .header-controls {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 8px;
             flex-wrap: wrap;
         }
 
@@ -63,46 +76,59 @@
         }
 
         .select-group label {
-            font-size: 13px;
+            font: var(--type-body-2);
             color: var(--text-dim);
             white-space: nowrap;
         }
 
         .select-group select {
-            background: var(--bg);
+            background: var(--card);
             color: var(--text);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            padding: 6px 12px;
-            font-size: 13px;
-            min-width: 120px;
+            border: 1px solid var(--color-border-button-default);
+            border-radius: var(--radius-2lg);
+            padding: 4px 8px;
+            min-height: 36px;
+            font: var(--type-body);
+            min-width: 112px;
+            max-width: 100%;
             cursor: pointer;
-            outline: none;
+            box-shadow: var(--shadow-xs);
             transition: border-color 0.2s;
         }
 
         .select-group select:focus {
-            border-color: var(--accent);
+            outline: none;
+            border-color: var(--color-border-focus-ring);
+            box-shadow: var(--shadow-focus-ring);
+        }
+
+        .select-group select:disabled {
+            color: var(--text-dim);
+            background: var(--color-background-primary-disabled);
+            cursor: not-allowed;
         }
 
         .stats-bar {
             margin-left: auto;
             display: flex;
             align-items: center;
-            gap: 16px;
+            gap: 8px 16px;
+            flex-wrap: wrap;
         }
 
         .stat-item {
             display: flex;
             align-items: center;
             gap: 6px;
-            font-size: 13px;
+            font: var(--type-body-2);
+            white-space: nowrap;
+            color: var(--text-dim);
         }
 
         .stat-value {
-            font-weight: 700;
-            font-size: 16px;
-            color: var(--accent-light);
+            font: var(--type-headline);
+            font-variant-numeric: tabular-nums;
+            color: var(--accent-text);
         }
 
         .stat-value.star {
@@ -114,34 +140,44 @@
             display: flex;
             align-items: center;
             gap: 4px;
+            flex-wrap: wrap;
         }
 
         .toggle-item {
             display: flex;
             align-items: center;
             gap: 6px;
-            font-size: 13px;
+            font: var(--type-body-2);
             color: var(--text-dim);
             cursor: pointer;
-            padding: 4px 10px;
-            border-radius: 6px;
+            padding: 6px 8px;
+            min-height: 36px;
+            border-radius: var(--radius-2lg);
             transition: background 0.2s;
             user-select: none;
+            white-space: nowrap;
         }
 
-        .toggle-item:hover {
-            background: rgba(255,255,255,0.05);
+        @media (hover: hover) {
+            .toggle-item:hover { background: var(--color-background-primary-hover); }
         }
 
         .toggle-item input {
-            display: none;
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            clip-path: inset(50%);
+        }
+
+        .toggle-item:has(input:focus-visible) {
+            outline: 2px solid var(--color-border-focus-ring);
         }
 
         .toggle-switch {
-            width: 32px;
+            width: 28px;
             height: 18px;
-            background: var(--border);
-            border-radius: 9px;
+            background: var(--color-border-button-hover);
+            border-radius: var(--radius-full);
             position: relative;
             transition: background 0.25s;
         }
@@ -150,57 +186,60 @@
             content: '';
             width: 14px;
             height: 14px;
-            background: #64748b;
+            background: var(--color-white);
+            box-shadow: var(--shadow-xs);
             border-radius: 50%;
             position: absolute;
             top: 2px;
             left: 2px;
-            transition: all 0.25s;
+            transition: transform 0.25s;
         }
 
         .toggle-item input:checked + .toggle-switch {
-            background: var(--accent);
+            background: var(--gradient-button-primary-default);
         }
 
         .toggle-item input:checked + .toggle-switch::after {
-            background: #fff;
-            left: 16px;
+            transform: translateX(10px);
         }
 
         /* Map Labels */
         .map-label {
-            text-shadow: 0 1px 3px rgba(0,0,0,0.8), 0 0 6px rgba(0,0,0,0.5);
             pointer-events: none;
         }
 
         .map-label-name {
-            font-size: 15px;
-            font-weight: 600;
-            color: #fff;
+            font: var(--type-headline);
+            color: var(--text);
             text-align: center;
             white-space: nowrap;
         }
 
         .map-label-count {
-            font-size: 13px;
-            color: #fbbf24;
+            font: var(--type-body-2);
+            color: var(--accent-text);
             text-align: center;
             white-space: nowrap;
         }
 
         .map-label-store {
-            font-size: 11px;
-            color: #fbbf24;
+            font: var(--type-caption-1-semibold);
+            color: var(--star);
             text-align: center;
             max-width: 140px;
             white-space: normal;
             word-break: keep-all;
-            line-height: 1.3;
+        }
+
+        .map-label-name, .map-label-count, .map-label-store {
+            paint-order: stroke fill;
+            -webkit-text-stroke: 3px var(--color-background-full);
         }
 
         /* Map */
         .map-container {
             flex: 1;
+            min-height: 0;
             position: relative;
         }
 
@@ -209,8 +248,23 @@
             height: 100%;
         }
 
-        .dark-map-tiles {
-            filter: invert(1) hue-rotate(180deg) brightness(0.7) contrast(1.2) saturate(0.8);
+        .leaflet-container { background: var(--bg); font: var(--type-body); }
+        .leaflet-control-zoom.leaflet-bar {
+            border: 1px solid var(--color-border-button-default);
+            border-radius: var(--radius-2lg);
+            box-shadow: var(--shadow-sm);
+        }
+        .leaflet-control-zoom.leaflet-bar a {
+            border-color: var(--border);
+            color: var(--text);
+            background: var(--card);
+        }
+        .leaflet-control-zoom.leaflet-bar a:first-child { border-radius: var(--radius-2lg) var(--radius-2lg) 0 0; }
+        .leaflet-control-zoom.leaflet-bar a:last-child { border-radius: 0 0 var(--radius-2lg) var(--radius-2lg); }
+        .leaflet-control-zoom.leaflet-bar a.leaflet-disabled { color: var(--text-dim); background: var(--bg); }
+        .leaflet-control-zoom.leaflet-bar a:focus-visible { outline-offset: -2px; }
+        @media (hover: hover) {
+            .leaflet-control-zoom.leaflet-bar a:hover { background: var(--color-background-primary-hover); }
         }
 
         /* Legend */
@@ -220,22 +274,24 @@
             right: 24px;
             background: var(--card);
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: var(--radius-2xl);
             padding: 12px 16px;
             z-index: 999;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            box-shadow: var(--shadow-md);
         }
 
         .legend-title {
-            font-size: 12px;
-            color: var(--text-dim);
+            font: var(--type-caption-1-semibold);
+            color: var(--text);
             margin-bottom: 8px;
         }
 
         .legend-bar {
             width: 180px;
+            max-width: 40vw;
             height: 12px;
-            border-radius: 6px;
+            border-radius: var(--radius-full);
+            /* Density scale matches the geographic data colors in getColor. */
             background: linear-gradient(to right, #ffffdc, #fee060, #fdae34, #f46d43, #d63031, #9d0f19);
         }
 
@@ -243,7 +299,7 @@
             display: flex;
             justify-content: space-between;
             margin-top: 4px;
-            font-size: 11px;
+            font: var(--type-caption-1);
             color: var(--text-dim);
         }
 
@@ -252,7 +308,7 @@
             align-items: center;
             gap: 6px;
             margin-top: 8px;
-            font-size: 12px;
+            font: var(--type-caption-1);
             color: var(--text-dim);
         }
 
@@ -261,25 +317,30 @@
             height: 14px;
         }
 
+        .map-store-star polygon {
+            fill: var(--color-chart-8);
+            stroke: var(--color-status-yellow-text);
+            stroke-width: 1px;
+        }
+
         /* Tooltip */
         .district-tooltip {
             background: var(--card) !important;
             border: 1px solid var(--border) !important;
-            border-radius: 8px !important;
+            border-radius: var(--radius-2lg) !important;
             color: var(--text) !important;
             padding: 8px 12px !important;
-            font-size: 13px !important;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3) !important;
+            font: var(--type-body-2) !important;
+            box-shadow: var(--shadow-md) !important;
         }
 
         .district-tooltip .tip-name {
-            font-weight: 700;
-            font-size: 14px;
+            font: var(--type-body-medium);
             margin-bottom: 4px;
         }
 
         .district-tooltip .tip-count {
-            color: var(--accent-light);
+            color: var(--accent-text);
         }
 
         .district-tooltip .tip-store {
@@ -288,7 +349,7 @@
         }
 
         .leaflet-tooltip-top:before {
-            border-top-color: var(--border) !important;
+            border-top-color: var(--card) !important;
         }
 
         /* Placeholder */
@@ -300,25 +361,33 @@
             text-align: center;
             z-index: 500;
             pointer-events: none;
+            width: max-content;
+            max-width: calc(100% - 112px);
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-2-5xl);
+            background: var(--card);
+            box-shadow: var(--shadow-md);
         }
 
         .placeholder-icon {
-            font-size: 64px;
-            margin-bottom: 16px;
-            opacity: 0.3;
+            display: block;
+            width: 36px;
+            height: 36px;
+            margin: 0 auto 8px;
+            color: var(--accent);
         }
 
         .placeholder-text {
-            font-size: 18px;
-            color: var(--text-dim);
-            opacity: 0.6;
+            font: var(--type-body-medium);
+            color: var(--text);
         }
 
         /* Loading */
         .loading-overlay {
             position: absolute;
             top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(15,25,35,0.7);
+            background: color-mix(in srgb, var(--card) 72%, transparent);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -344,20 +413,19 @@
             z-index: 1000;
             background: var(--card);
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: var(--radius-2xl);
             padding: 8px 6px;
             display: flex;
             flex-direction: column;
             align-items: center;
             gap: 4px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            box-shadow: var(--shadow-md);
             pointer-events: auto;
         }
 
         .zoom-slider-wrap label {
-            font-size: 10px;
+            font: var(--type-caption-1);
             color: var(--text-dim);
-            letter-spacing: 1px;
         }
 
         .zoom-range-rotator {
@@ -376,9 +444,8 @@
             width: 150px;
             height: 8px;
             margin: 0;
-            background: var(--border);
-            border-radius: 4px;
-            outline: none;
+            background: var(--color-chart-track);
+            border-radius: var(--radius-full);
             cursor: grab;
             transform: rotate(90deg);
             transform-origin: center center;
@@ -392,8 +459,8 @@
 
         .zoom-range-rotator input[type="range"]::-webkit-slider-runnable-track {
             height: 8px;
-            background: var(--border);
-            border-radius: 4px;
+            background: var(--color-chart-track);
+            border-radius: var(--radius-full);
         }
 
         .zoom-range-rotator input[type="range"]::-webkit-slider-thumb {
@@ -405,14 +472,14 @@
             border-radius: 50%;
             background: var(--accent);
             cursor: grab;
-            border: 2px solid #fff;
-            box-shadow: 0 0 6px rgba(59,130,246,0.5);
+            border: 2px solid var(--color-white);
+            box-shadow: var(--shadow-sm);
         }
 
         .zoom-range-rotator input[type="range"]::-moz-range-track {
             height: 8px;
-            background: var(--border);
-            border-radius: 4px;
+            background: var(--color-chart-track);
+            border-radius: var(--radius-full);
         }
 
         .zoom-range-rotator input[type="range"]::-moz-range-thumb {
@@ -421,34 +488,55 @@
             border-radius: 50%;
             background: var(--accent);
             cursor: grab;
-            border: 2px solid #fff;
-            box-shadow: 0 0 6px rgba(59,130,246,0.5);
+            border: 2px solid var(--color-white);
+            box-shadow: var(--shadow-sm);
         }
 
         .zoom-val {
-            font-size: 11px;
+            font: var(--type-caption-1-semibold);
             color: var(--text);
-            font-weight: 600;
             min-width: 28px;
             text-align: center;
         }
 
         .hidden { display: none !important; }
+
+        @media (max-width: 860px) {
+            .stats-bar { margin-left: 0; }
+            .select-group select { font-size: var(--text-headline); min-height: 44px; }
+        }
+
+        @media (max-width: 540px) {
+            .header { padding: 8px 12px; }
+            .header-title { width: 100%; font: var(--type-headline); }
+            .header-title img { height: 22px; }
+            .header-controls { width: 100%; }
+            .select-group { flex: 1 1 120px; min-width: 0; }
+            .select-group select { flex: 1; min-width: 0; }
+            .header-toggles { gap: 0; }
+            .toggle-item { gap: 4px; padding: 4px; min-height: 40px; }
+            .legend { right: 12px; bottom: 12px; padding: 8px 12px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .toggle-item, .toggle-switch, .toggle-switch::after, .select-group select { transition: none; }
+            .loading-spinner { animation: none; }
+        }
     </style>
 </head>
 <body>
 
-<div class="header">
-    <div class="header-title">30城客户热力图</div>
+<header class="header">
+    <h1 class="header-title"><img src="./assets/brand/logo-blue.png" srcset="./assets/brand/logo-blue@2x.png 2x" alt="猛士" height="28">30城客户热力图</h1>
     <div class="header-controls">
         <div class="select-group">
-            <label>省份</label>
+            <label for="provinceSelect">省份</label>
             <select id="provinceSelect">
                 <option value="">请选择省份</option>
             </select>
         </div>
         <div class="select-group">
-            <label>城市</label>
+            <label for="citySelect">城市</label>
             <select id="citySelect" disabled>
                 <option value="">请先选择省份</option>
             </select>
@@ -474,7 +562,7 @@
             <span class="stat-value star" id="statStores">-</span>
         </div>
     </div>
-</div>
+</header>
 
 <div class="map-container">
     <div id="map"></div>
@@ -483,10 +571,10 @@
         <div class="zoom-range-rotator">
             <input type="range" id="zoomRange" min="3" max="18" step="0.1" value="4">
         </div>
-        <label>缩放</label>
+        <label for="zoomRange">缩放</label>
     </div>
     <div class="placeholder" id="placeholder">
-        <div class="placeholder-icon">&#127758;</div>
+        <svg class="placeholder-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
         <div class="placeholder-text">请选择省份和城市查看热力图</div>
     </div>
     <div class="legend hidden" id="legend">
@@ -497,7 +585,7 @@
             <span>多</span>
         </div>
         <div class="legend-star">
-            <svg viewBox="0 0 24 24" fill="#fbbf24"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>
+            <svg class="map-store-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>
             <span>门店位置</span>
         </div>
     </div>
@@ -521,6 +609,9 @@
     const placeholder = document.getElementById('placeholder');
     const legend = document.getElementById('legend');
     const loading = document.getElementById('loading');
+    const theme = getComputedStyle(document.documentElement);
+    const districtBorder = theme.getPropertyValue('--color-chart-cursor').trim();
+    const districtHoverBorder = theme.getPropertyValue('--color-accent-900').trim();
 
     // ==================== Init Map ====================
     const ZOOM_MIN = 3;
@@ -544,13 +635,12 @@
 
     L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {
         maxZoom: 18,
-        subdomains: '1234',
-        className: 'dark-map-tiles'
+        subdomains: '1234'
     }).addTo(map);
 
     // ==================== Star Icon ====================
     const starIcon = L.divIcon({
-        html: `<svg viewBox="0 0 24 24" width="28" height="28" style="filter: drop-shadow(0 0 4px rgba(251,191,36,0.6))"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" fill="#fbbf24" stroke="#b45309" stroke-width="0.5"/></svg>`,
+        html: `<svg class="map-store-star" viewBox="0 0 24 24" width="28" height="28"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>`,
         className: '',
         iconSize: [28, 28],
         iconAnchor: [14, 14]
@@ -734,7 +824,7 @@
                     return {
                         fillColor: getColor(ratio),
                         fillOpacity: 1,
-                        color: 'rgba(255,255,255,0.25)',
+                        color: districtBorder,
                         weight: 1.5
                     };
                 },
@@ -765,13 +855,13 @@
                     layer.on('mouseover', function() {
                         this.setStyle({
                             weight: 2.5,
-                            color: 'rgba(255,255,255,0.7)'
+                            color: districtHoverBorder
                         });
                     });
                     layer.on('mouseout', function() {
                         this.setStyle({
                             weight: 1.5,
-                            color: 'rgba(255,255,255,0.25)'
+                            color: districtBorder
                         });
                     });
 
