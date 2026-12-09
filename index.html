@@ -1149,6 +1149,9 @@
     initSelectors().then(() => {
         if (isExportMode && exportCity) {
             runExportMode(exportCity);
+        } else if (exportCity) {
+            // Deep link: ?city=武汉 keeps default toggles (stars/store names on)
+            renderCity(exportCity);
         }
     });
 
