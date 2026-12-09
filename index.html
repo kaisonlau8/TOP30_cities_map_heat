@@ -840,7 +840,6 @@
                     totalUsers += count;
 
                     const stores = findStores(name, cityStores);
-                    matchedStores += stores.length;
 
                     // Tooltip (hover detail)
                     let tipHtml = `<div class="tip-name">${name}</div>`;
@@ -871,30 +870,57 @@
                         });
                     });
 
-                    // Add store star markers at district geometric centroid (into starLayer)
-                    const starCentroid = getCentroid(feature.geometry);
-                    if (stores.length > 0 && starCentroid) {
-                        const [lng, lat] = starCentroid;
-                        const marker = L.marker([lat, lng], { icon: starIcon });
-                        marker.bindTooltip(
-                            `<div class="tip-store">${stores.map(s => s.name).join('<br>')}</div>`,
-                            { className: 'district-tooltip', direction: 'top', offset: [0, -16] }
-                        );
-                        starItems.push(marker);
-                    }
+                    // Store stars are placed later by store coordinates (or district centroid fallback)
                 }
             }).addTo(geoLayer);
 
             geoLayer.addTo(map);
 
+            // Place one star per store: prefer geocoded lng/lat; else district geometric centroid
+            const districtCentroid = {};
+            data.features.forEach(f => {
+                const c = getCentroid(f.geometry);
+                if (c) districtCentroid[f.properties.name] = c;
+            });
+            function storeLatLng(store) {
+                if (typeof store.lng === 'number' && typeof store.lat === 'number' &&
+                    isFinite(store.lng) && isFinite(store.lat)) {
+                    return [store.lat, store.lng];
+                }
+                const matches = Object.keys(districtCentroid).filter(name => {
+                    if (store.district === name) return true;
+                    return stripSuffix(store.district) === stripSuffix(name);
+                });
+                if (matches.length === 1) {
+                    const [lng, lat] = districtCentroid[matches[0]];
+                    return [lat, lng];
+                }
+                if (matches.length > 1) {
+                    const [lng, lat] = districtCentroid[matches[0]];
+                    return [lat, lng];
+                }
+                return null;
+            }
+            cityStores.forEach(store => {
+                const ll = storeLatLng(store);
+                if (!ll) return;
+                matchedStores += 1;
+                const marker = L.marker(ll, { icon: starIcon });
+                marker.bindTooltip(
+                    `<div class="tip-store">${store.name}</div>`,
+                    { className: 'district-tooltip', direction: 'top', offset: [0, -16] }
+                );
+                starItems.push({ marker, store, latlng: ll });
+            });
+
             // Add star markers to starLayer
-            starItems.forEach(m => starLayer.addLayer(m));
+            starItems.forEach(item => starLayer.addLayer(item.marker || item));
             if (document.getElementById('toggleStar').checked) {
                 starLayer.addTo(map);
             }
 
             // Save current data for label toggling
-            currentCityData = { cityName, districtCounts, cityStores, data, starItems };
+            currentCityData = { cityName, districtCounts, cityStores, data, starItems, storeLatLng };
 
             // Build label layer
             buildLabels();
@@ -942,7 +968,6 @@
             const [lng, lat] = centroid;
             const name = f.properties.name;
             const count = districtCounts[name] || 0;
-            const stores = findStores(name, cityStores);
 
             let html = '';
             if (showName) {
@@ -950,11 +975,6 @@
             }
             if (showCount) {
                 html += `<div class="map-label-count">${count}</div>`;
-            }
-            if (showStoreName && stores.length > 0) {
-                stores.forEach(s => {
-                    html += `<div class="map-label-store">${s.name}</div>`;
-                });
             }
 
             if (!html) return;
@@ -970,6 +990,28 @@
             });
             labelLayer.addLayer(label);
         });
+
+        // Store-name labels at store coordinates (same look as before; no extra notes)
+        if (showStoreName && cityStores) {
+            const locate = currentCityData.storeLatLng;
+            cityStores.forEach(store => {
+                const ll = locate ? locate(store) : (
+                    (typeof store.lng === 'number' && typeof store.lat === 'number')
+                        ? [store.lat, store.lng] : null
+                );
+                if (!ll) return;
+                const label = L.marker(ll, {
+                    icon: L.divIcon({
+                        className: 'map-label',
+                        html: `<div class="map-label-store">${store.name}</div>`,
+                        iconSize: [0, 0],
+                        iconAnchor: [0, 0]
+                    }),
+                    interactive: false
+                });
+                labelLayer.addLayer(label);
+            });
+        }
 
         labelLayer.addTo(map);
     }
