@@ -19,7 +19,6 @@
             --accent-text: var(--color-button-ghost-foreground);
             --text: var(--color-text-primary);
             --text-dim: var(--color-text-secondary);
-            --star: var(--color-status-yellow-text);
         }
 
         body {
@@ -132,7 +131,7 @@
         }
 
         .stat-value.star {
-            color: var(--star);
+            color: var(--color-status-yellow-text);
         }
 
         /* Toggles */
@@ -204,40 +203,54 @@
         }
 
         /* Map Labels */
-        .map-label {
+        .leaflet-map-labels-pane {
+            z-index: 590;
             pointer-events: none;
         }
 
-        .map-label-name {
-            font: var(--type-headline);
-            color: var(--text);
+        .map-label-content {
+            position: absolute;
+            width: max-content;
             text-align: center;
+            visibility: hidden;
+        }
+
+        .map-label-district {
+            padding: 2px 5px;
+            border-radius: 5px;
+            background: rgb(255 255 255 / .9);
+            box-shadow: 0 0 0 1px rgb(44 39 37 / .11);
+        }
+
+        .map-label-name {
+            font: var(--type-body-medium);
+            font-weight: 600;
+            line-height: 17px;
+            color: #272a30;
             white-space: nowrap;
         }
 
         .map-label-count {
-            font: var(--type-body-2);
-            color: var(--accent-text);
-            text-align: center;
-            white-space: nowrap;
+            font: var(--type-caption-1-semibold);
+            line-height: 14px;
+            font-variant-numeric: tabular-nums;
+            color: #505761;
         }
 
         .map-label-store {
             font: var(--type-caption-1-semibold);
-            color: var(--star);
-            text-align: center;
-            max-width: 140px;
-            white-space: normal;
-            word-break: keep-all;
-        }
-
-        .map-label-name, .map-label-count, .map-label-store {
+            color: var(--store-ink);
+            max-width: min(152px, 32vw);
+            overflow-wrap: anywhere;
+            text-wrap: balance;
             paint-order: stroke fill;
-            -webkit-text-stroke: 3px var(--color-background-full);
+            -webkit-text-stroke: 3.5px var(--color-white);
         }
 
         /* Map */
         .map-container {
+            --map-land: #eeeeef;
+            --store-ink: #253a53;
             flex: 1;
             min-height: 0;
             position: relative;
@@ -248,7 +261,8 @@
             height: 100%;
         }
 
-        .leaflet-container { background: var(--bg); font: var(--type-body); }
+        .leaflet-container { background: var(--map-land); font: var(--type-body); }
+        .leaflet-tile-pane { filter: grayscale(90%) contrast(.44) brightness(1.32); }
         .leaflet-control-zoom.leaflet-bar {
             border: 1px solid var(--color-border-button-default);
             border-radius: var(--radius-2lg);
@@ -291,8 +305,7 @@
             max-width: 40vw;
             height: 12px;
             border-radius: var(--radius-full);
-            /* Density scale matches the geographic data colors in getColor. */
-            background: linear-gradient(to right, #ffffdc, #fee060, #fdae34, #f46d43, #d63031, #9d0f19);
+            background-color: var(--map-land);
         }
 
         .legend-labels {
@@ -317,10 +330,12 @@
             height: 14px;
         }
 
+        .map-store-star { display: block; }
         .map-store-star polygon {
-            fill: var(--color-chart-8);
-            stroke: var(--color-status-yellow-text);
-            stroke-width: 1px;
+            fill: var(--store-ink);
+            stroke: var(--color-white);
+            stroke-width: 2px;
+            stroke-linejoin: round;
         }
 
         /* Tooltip */
@@ -344,7 +359,7 @@
         }
 
         .district-tooltip .tip-store {
-            color: var(--star);
+            color: var(--store-ink);
             margin-top: 2px;
         }
 
@@ -604,9 +619,11 @@
 <script>
 (function() {
     // ==================== State ====================
-    let map, geoLayer, labelLayer, starLayer;
+    let geoLayer, labelLayer, labelLeaders, starLayer;
+    let districtLabels = [], storeLabels = [];
+    let labelLayoutFrame;
     let appData = null;
-    let currentCityData = null; // {cityName, districtCounts, cityStores, data, starItems}
+    let currentCityData = null;
     const geoCache = {};
 
     // ==================== DOM ====================
@@ -614,16 +631,15 @@
     const citySelect = document.getElementById('citySelect');
     const placeholder = document.getElementById('placeholder');
     const legend = document.getElementById('legend');
+    const legendStar = legend.querySelector('.legend-star');
     const loading = document.getElementById('loading');
-    const theme = getComputedStyle(document.documentElement);
-    const districtBorder = theme.getPropertyValue('--color-chart-cursor').trim();
-    const districtHoverBorder = theme.getPropertyValue('--color-accent-900').trim();
+    const districtBorder = { color: '#897977', weight: 1.1, opacity: .85 };
 
     // ==================== Init Map ====================
     const ZOOM_MIN = 3;
     const ZOOM_MAX = 18;
 
-    map = L.map('map', {
+    const map = L.map('map', {
         center: [35.86, 104.19],
         zoom: 4,
         minZoom: ZOOM_MIN,
@@ -638,6 +654,8 @@
         boxZoom: true,
         keyboard: true
     });
+    map.createPane('map-labels');
+    map.on('zoomend moveend resize', scheduleLabelLayout);
 
     L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {
         maxZoom: 18,
@@ -645,41 +663,35 @@
     }).addTo(map);
 
     // ==================== Star Icon ====================
+    const STAR_RADIUS = 10;
     const starIcon = L.divIcon({
-        html: `<svg class="map-store-star" viewBox="0 0 24 24" width="28" height="28"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>`,
-        className: '',
-        iconSize: [28, 28],
-        iconAnchor: [14, 14]
+        html: `<svg class="map-store-star" viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>`,
+        className: 'store-marker',
+        iconSize: [STAR_RADIUS * 2, STAR_RADIUS * 2],
+        iconAnchor: [STAR_RADIUS, STAR_RADIUS]
     });
 
     // ==================== Color Scale ====================
+    // Shared by the map and legend; closer stops at the light end separate low counts.
+    const heatStops = [
+        [0, [222, 196, 188]],
+        [.14, [197, 155, 144]],
+        [.38, [172, 128, 116]],
+        [.70, [146, 101, 91]],
+        [1, [120, 78, 70]]
+    ];
+
     function getColor(ratio) {
-        // 优雅热力渐变：浅黄 → 橙色 → 深红，类似经典热力图配色
-        if (ratio <= 0) return 'rgba(255,255,220,0.25)';
-        if (ratio < 0.2) {
-            const t = ratio / 0.2;
-            return interpolateColor([255,255,220], [254,224,96], t, 0.55 + t * 0.15);
-        } else if (ratio < 0.4) {
-            const t = (ratio - 0.2) / 0.2;
-            return interpolateColor([254,224,96], [253,174,52], t, 0.65 + t * 0.1);
-        } else if (ratio < 0.6) {
-            const t = (ratio - 0.4) / 0.2;
-            return interpolateColor([253,174,52], [244,109,67], t, 0.7 + t * 0.1);
-        } else if (ratio < 0.8) {
-            const t = (ratio - 0.6) / 0.2;
-            return interpolateColor([244,109,67], [214,48,49], t, 0.75 + t * 0.1);
-        } else {
-            const t = (ratio - 0.8) / 0.2;
-            return interpolateColor([214,48,49], [157,15,25], t, 0.8 + t * 0.15);
-        }
+        const upper = heatStops.findIndex(([stop], index) => index > 0 && ratio <= stop);
+        const [low, from] = heatStops[upper - 1];
+        const [high, to] = heatStops[upper];
+        const t = (ratio - low) / (high - low);
+        const rgb = from.map((channel, i) => Math.round(channel + (to[i] - channel) * t));
+        return `rgba(${rgb.join(', ')}, .64)`;
     }
 
-    function interpolateColor(c1, c2, t, alpha) {
-        const r = Math.round(c1[0] + (c2[0] - c1[0]) * t);
-        const g = Math.round(c1[1] + (c2[1] - c1[1]) * t);
-        const b = Math.round(c1[2] + (c2[2] - c1[2]) * t);
-        return `rgba(${r},${g},${b},${alpha})`;
-    }
+    const legendStops = heatStops.map(([ratio]) => `${getColor(ratio)} ${Math.round(ratio * 100)}%`);
+    legend.querySelector('.legend-bar').style.backgroundImage = `linear-gradient(to right, ${legendStops.join(', ')})`;
 
     // ==================== Name Matching ====================
     function stripSuffix(name) {
@@ -815,7 +827,6 @@
             if (maxCount === 0) maxCount = 1;
 
             let totalUsers = 0;
-            let matchedStores = 0;
             const starItems = [];
 
             geoLayer = L.layerGroup();
@@ -828,10 +839,9 @@
                     const count = districtCounts[name] || 0;
                     const ratio = count / maxCount;
                     return {
+                        ...districtBorder,
                         fillColor: getColor(ratio),
-                        fillOpacity: 1,
-                        color: districtBorder,
-                        weight: 1.5
+                        fillOpacity: count > 0 ? 1 : 0
                     };
                 },
                 onEachFeature: function(feature, layer) {
@@ -859,18 +869,13 @@
                     // Hover effect
                     layer.on('mouseover', function() {
                         this.setStyle({
-                            weight: 2.5,
-                            color: districtHoverBorder
+                            weight: 2,
+                            color: '#65514e'
                         });
                     });
                     layer.on('mouseout', function() {
-                        this.setStyle({
-                            weight: 1.5,
-                            color: districtBorder
-                        });
+                        this.setStyle(districtBorder);
                     });
-
-                    // Store stars are placed later by store coordinates (or district centroid fallback)
                 }
             }).addTo(geoLayer);
 
@@ -887,42 +892,28 @@
                     isFinite(store.lng) && isFinite(store.lat)) {
                     return [store.lat, store.lng];
                 }
-                const matches = Object.keys(districtCentroid).filter(name => {
+                const match = Object.keys(districtCentroid).find(name => {
                     if (store.district === name) return true;
                     return stripSuffix(store.district) === stripSuffix(name);
                 });
-                if (matches.length === 1) {
-                    const [lng, lat] = districtCentroid[matches[0]];
-                    return [lat, lng];
-                }
-                if (matches.length > 1) {
-                    const [lng, lat] = districtCentroid[matches[0]];
-                    return [lat, lng];
-                }
-                return null;
+                if (!match) return null;
+                const [lng, lat] = districtCentroid[match];
+                return [lat, lng];
             }
             cityStores.forEach(store => {
                 const ll = storeLatLng(store);
                 if (!ll) return;
-                matchedStores += 1;
                 const marker = L.marker(ll, { icon: starIcon });
                 marker.bindTooltip(
                     `<div class="tip-store">${store.name}</div>`,
-                    { className: 'district-tooltip', direction: 'top', offset: [0, -16] }
+                    { className: 'district-tooltip', direction: 'top', offset: [0, -13] }
                 );
-                starItems.push({ marker, store, latlng: ll });
+                starLayer.addLayer(marker);
+                starItems.push({ marker, store });
             });
 
-            // Add star markers to starLayer
-            starItems.forEach(item => starLayer.addLayer(item.marker || item));
-            if (document.getElementById('toggleStar').checked) {
-                starLayer.addTo(map);
-            }
-
-            // Save current data for label toggling
-            currentCityData = { cityName, districtCounts, cityStores, data, starItems, storeLatLng };
-
-            // Build label layer
+            currentCityData = { districtCounts, districtCentroid, starItems };
+            syncStoreMarkers();
             buildLabels();
 
             // Fit bounds
@@ -932,7 +923,7 @@
             // Update stats
             document.getElementById('statDistricts').textContent = data.features.length;
             document.getElementById('statUsers').textContent = totalUsers.toLocaleString();
-            document.getElementById('statStores').textContent = matchedStores;
+            document.getElementById('statStores').textContent = starItems.length;
 
             legend.classList.remove('hidden');
             updateZoomSliderVisibility();
@@ -945,75 +936,215 @@
     }
 
     // ==================== Build Labels ====================
+    function syncStoreMarkers() {
+        if (!starLayer) return;
+        const showStars = document.getElementById('toggleStar').checked;
+        if (showStars) {
+            starLayer.addTo(map);
+        } else {
+            starLayer.remove();
+        }
+        legendStar.classList.toggle('hidden', !showStars);
+        scheduleLabelLayout();
+    }
+
     function buildLabels() {
         if (!currentCityData) return;
 
-        if (labelLayer) {
-            map.removeLayer(labelLayer);
-            labelLayer = null;
-        }
+        if (labelLayer) labelLayer.remove();
+        labelLayer = null;
+        labelLeaders = null;
+        districtLabels = [];
+        storeLabels = [];
 
-        const { districtCounts, cityStores, data } = currentCityData;
+        const { districtCounts, districtCentroid, starItems } = currentCityData;
         const showName = document.getElementById('toggleName').checked;
         const showCount = document.getElementById('toggleCount').checked;
         const showStoreName = document.getElementById('toggleStoreName').checked;
-
         if (!showName && !showCount && !showStoreName) return;
 
         labelLayer = L.layerGroup();
-
-        data.features.forEach(f => {
-            const centroid = getCentroid(f.geometry);
-            if (!centroid) return;
-            const [lng, lat] = centroid;
-            const name = f.properties.name;
-            const count = districtCounts[name] || 0;
-
-            let html = '';
-            if (showName) {
-                html += `<div class="map-label-name">${name}</div>`;
-            }
-            if (showCount) {
-                html += `<div class="map-label-count">${count}</div>`;
-            }
-
-            if (!html) return;
-
-            const label = L.marker([lat, lng], {
-                icon: L.divIcon({
-                    className: 'map-label',
-                    html: html,
-                    iconSize: [0, 0],
-                    iconAnchor: [0, 0]
-                }),
-                interactive: false
+        labelLeaders = L.layerGroup().addTo(labelLayer);
+        if (showName || showCount) {
+            districtLabels = Object.entries(districtCentroid).map(([name, [lng, lat]]) => {
+                const count = districtCounts[name] || 0;
+                const nameHtml = showName ? `<div class="map-label-name">${name}</div>` : '';
+                const countHtml = showCount ? `<div class="map-label-count">${count}</div>` : '';
+                return addLabel([lat, lng], 'map-label-district', nameHtml + countHtml);
             });
-            labelLayer.addLayer(label);
-        });
-
-        // Store-name labels at store coordinates (same look as before; no extra notes)
-        if (showStoreName && cityStores) {
-            const locate = currentCityData.storeLatLng;
-            cityStores.forEach(store => {
-                const ll = locate ? locate(store) : (
-                    (typeof store.lng === 'number' && typeof store.lat === 'number')
-                        ? [store.lat, store.lng] : null
-                );
-                if (!ll) return;
-                const label = L.marker(ll, {
-                    icon: L.divIcon({
-                        className: 'map-label',
-                        html: `<div class="map-label-store">${store.name}</div>`,
-                        iconSize: [0, 0],
-                        iconAnchor: [0, 0]
-                    }),
-                    interactive: false
-                });
-                labelLayer.addLayer(label);
-            });
+        }
+        if (showStoreName) {
+            storeLabels = starItems.map(({ marker, store }) =>
+                addLabel(marker.getLatLng(), 'map-label-store', store.name));
         }
 
         labelLayer.addTo(map);
+        scheduleLabelLayout();
+    }
+
+    function addLabel(latlng, className, html) {
+        return L.marker(latlng, {
+            icon: L.divIcon({
+                className: 'map-label',
+                html: `<div class="map-label-content ${className}">${html}</div>`,
+                iconSize: [0, 0],
+                iconAnchor: [0, 0]
+            }),
+            pane: 'map-labels',
+            interactive: false,
+            keyboard: false
+        }).addTo(labelLayer);
+    }
+
+    // ==================== Label Placement ====================
+    const LABEL_GAP = 4;
+    const districtOffsets = [];
+    for (let y = -120; y <= 120; y += 8) {
+        for (let x = -120; x <= 120; x += 8) districtOffsets.push(L.point(x, y));
+    }
+    districtOffsets.sort((a, b) => a.x ** 2 + a.y ** 2 - b.x ** 2 - b.y ** 2);
+
+    function storeLabelOffsets(halfSize, showStars) {
+        const offsets = showStars ? [] : [L.point(0, 0)];
+        for (const gap of [6, LABEL_GAP, 12, 18, 26, 36, 48, 62]) {
+            const padding = gap + (showStars ? STAR_RADIUS : 0);
+            const x = halfSize.x + padding;
+            const y = halfSize.y + padding;
+            for (const shift of [0, -12, 12, -24, 24, -36, 36, -48, 48]) {
+                offsets.push(L.point(x, shift), L.point(-x, shift), L.point(shift, y), L.point(shift, -y));
+            }
+        }
+        return offsets;
+    }
+
+    function scheduleLabelLayout() {
+        if (labelLayoutFrame !== undefined) return;
+        labelLayoutFrame = requestAnimationFrame(() => {
+            labelLayoutFrame = undefined;
+            layoutLabels();
+        });
+    }
+
+    function measureLabel(marker) {
+        const element = marker.getElement().firstElementChild;
+        const width = element.offsetWidth;
+        let textWidth = width;
+        if (element.classList.contains('map-label-store')) {
+            // Wrapped store names have no background; only the printed text needs space.
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            textWidth = Math.ceil(range.getBoundingClientRect().width);
+        }
+        return {
+            element,
+            anchor: map.latLngToContainerPoint(marker.getLatLng()),
+            halfSize: L.point(textWidth / 2, element.offsetHeight / 2),
+            insetX: (width - textWidth) / 2
+        };
+    }
+
+    function centeredBounds(center, halfSize) {
+        return L.bounds(center.subtract(halfSize), center.add(halfSize));
+    }
+
+    function leaderEndpoint(anchor, bounds) {
+        return L.point(
+            Math.max(bounds.min.x, Math.min(anchor.x, bounds.max.x)),
+            Math.max(bounds.min.y, Math.min(anchor.y, bounds.max.y))
+        );
+    }
+
+    function findLabelBounds(label, offsets, viewport, occupied, { keepVisible, preferClearLeader } = {}) {
+        let best;
+        let leastOverlap = Infinity;
+        for (const offset of offsets) {
+            const bounds = centeredBounds(label.anchor.add(offset), label.halfSize);
+            if (!viewport.contains(bounds)) continue;
+            const collisions = occupied.filter(other => bounds.overlaps(other));
+            if (!collisions.length) {
+                if (!preferClearLeader) return bounds;
+                const endpoint = leaderEndpoint(label.anchor, bounds);
+                const blocked = occupied.some(other => !other.contains(label.anchor) &&
+                    L.LineUtil.clipSegment(label.anchor, endpoint, other));
+                if (!blocked) return bounds;
+                best ??= bounds;
+                continue;
+            }
+            if (!keepVisible) continue;
+
+            // District labels retain the least crowded position in very small views.
+            const overlap = collisions.reduce((area, other) => {
+                const width = Math.min(bounds.max.x, other.max.x) - Math.max(bounds.min.x, other.min.x);
+                const height = Math.min(bounds.max.y, other.max.y) - Math.max(bounds.min.y, other.min.y);
+                return area + width * height;
+            }, 0);
+            if (overlap < leastOverlap) {
+                leastOverlap = overlap;
+                best = bounds;
+            }
+        }
+        return best;
+    }
+
+    function placeLabel({ element, anchor, insetX }, bounds, leaderColor = '#6f6564') {
+        element.style.visibility = bounds ? 'visible' : 'hidden';
+        if (!bounds) return;
+        element.style.left = `${bounds.min.x - anchor.x - insetX}px`;
+        element.style.top = `${bounds.min.y - anchor.y}px`;
+        if (!leaderColor) return;
+
+        const target = leaderEndpoint(anchor, bounds);
+        if (anchor.distanceTo(target) < 6) return;
+        L.polyline([map.containerPointToLatLng(anchor), map.containerPointToLatLng(target)], {
+            color: leaderColor, weight: 1, opacity: .75, interactive: false
+        }).addTo(labelLeaders);
+    }
+
+    function layoutLabels() {
+        if (!labelLayer) return;
+        const districts = districtLabels.map(measureLabel);
+        const stores = storeLabels.map(measureLabel);
+        const showStars = map.hasLayer(starLayer);
+        const screen = L.bounds([0, 0], map.getSize());
+        const viewport = L.bounds([6, 6], screen.max.subtract([6, 6]));
+        const gap = L.point(LABEL_GAP, LABEL_GAP);
+        const occupied = [];
+        const occupy = bounds => occupied.push(L.bounds(bounds.min.subtract(gap), bounds.max.add(gap)));
+        const mapRect = map.getContainer().getBoundingClientRect();
+
+        for (const control of [legend, zoomSliderWrap, map.zoomControl.getContainer()]) {
+            const rect = control.getBoundingClientRect();
+            if (!rect.width || !rect.height) continue;
+            occupy(L.bounds([rect.left - mapRect.left, rect.top - mapRect.top],
+                [rect.right - mapRect.left, rect.bottom - mapRect.top]));
+        }
+        if (showStars) {
+            const halfSize = L.point(STAR_RADIUS, STAR_RADIUS);
+            starLayer.eachLayer(marker => {
+                occupy(centeredBounds(map.latLngToContainerPoint(marker.getLatLng()), halfSize));
+            });
+        }
+
+        labelLeaders.clearLayers();
+        // Keep the endpoints of other districts' leaders clear when moving a badge.
+        const anchorBoxes = districts.map(({ anchor }) => centeredBounds(anchor, L.point(2, 2)));
+        for (const [index, label] of districts.entries()) {
+            const obstacles = occupied.concat(anchorBoxes.filter((_, i) => i !== index));
+            const candidate = screen.contains(label.anchor)
+                ? findLabelBounds(label, districtOffsets, viewport, obstacles, { keepVisible: true })
+                : null;
+            const bounds = candidate || centeredBounds(label.anchor, label.halfSize);
+            placeLabel(label, bounds);
+            occupy(bounds);
+        }
+        for (const label of stores) {
+            const bounds = screen.contains(label.anchor)
+                ? findLabelBounds(label, storeLabelOffsets(label.halfSize, showStars), viewport, occupied,
+                    { preferClearLeader: showStars })
+                : null;
+            placeLabel(label, bounds, showStars ? '#4d6275' : null);
+            if (bounds) occupy(bounds);
+        }
     }
 
     function showLoading(show) {
@@ -1075,14 +1206,7 @@
             document.getElementById(id).addEventListener('change', buildLabels);
         });
 
-        document.getElementById('toggleStar').addEventListener('change', function() {
-            if (!starLayer) return;
-            if (this.checked) {
-                map.addLayer(starLayer);
-            } else {
-                map.removeLayer(starLayer);
-            }
-        });
+        document.getElementById('toggleStar').addEventListener('change', syncStoreMarkers);
     }
 
     // ==================== Zoom Slider ====================
@@ -1139,6 +1263,7 @@
         document.getElementById('toggleStoreName').checked = false;
         document.getElementById('toggleStar').checked = false;
 
+        map.invalidateSize({ pan: false });
         await renderCity(cityName);
         // 等待底图瓦片加载
         await new Promise(r => setTimeout(r, 3500));
