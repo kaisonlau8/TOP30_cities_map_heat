@@ -2,3 +2,5 @@ node_modules/
 .DS_Store
 *.7z
 ok_geo.csv
+.venv-export/
+exports/

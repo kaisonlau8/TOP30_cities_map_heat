@@ -522,6 +522,12 @@
             .toggle-item, .toggle-switch, .toggle-switch::after, .select-group select { transition: none; }
             .loading-spinner { animation: none; }
         }
+        /* Export mode (PNG batch screenshot) */
+        body.export-mode .header,
+        body.export-mode .zoom-slider-wrap,
+        body.export-mode .placeholder { display: none !important; }
+        body.export-mode .map-container { height: 100vh; }
+        body.export-mode .legend .legend-star { display: none; }
     </style>
 </head>
 <body>
@@ -1079,8 +1085,30 @@
         }
     }
 
+    // ==================== Export Mode ====================
+    const exportParams = new URLSearchParams(location.search);
+    const isExportMode = exportParams.get('export') === '1';
+    const exportCity = exportParams.get('city');
+
+    async function runExportMode(cityName) {
+        document.body.classList.add('export-mode');
+        document.getElementById('toggleName').checked = true;
+        document.getElementById('toggleCount').checked = true;
+        document.getElementById('toggleStoreName').checked = false;
+        document.getElementById('toggleStar').checked = false;
+
+        await renderCity(cityName);
+        // 等待底图瓦片加载
+        await new Promise(r => setTimeout(r, 3500));
+        window.__mapExportDone = true;
+    }
+
     // ==================== Boot ====================
-    initSelectors();
+    initSelectors().then(() => {
+        if (isExportMode && exportCity) {
+            runExportMode(exportCity);
+        }
+    });
 
 })();
 </script>
