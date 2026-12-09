@@ -263,6 +263,7 @@
 
         .leaflet-container { background: var(--map-land); font: var(--type-body); }
         .leaflet-tile-pane { filter: grayscale(90%) contrast(.44) brightness(1.32); }
+        .leaflet-overlay-pane path.leaflet-interactive:focus:not(:focus-visible) { outline: none; }
         .leaflet-control-zoom.leaflet-bar {
             border: 1px solid var(--color-border-button-default);
             border-radius: var(--radius-2lg);
@@ -674,11 +675,11 @@
     // ==================== Color Scale ====================
     // Shared by the map and legend; closer stops at the light end separate low counts.
     const heatStops = [
-        [0, [222, 196, 188]],
-        [.14, [197, 155, 144]],
-        [.38, [172, 128, 116]],
-        [.70, [146, 101, 91]],
-        [1, [120, 78, 70]]
+        [0, [255, 224, 112]],
+        [.14, [255, 188, 56]],
+        [.38, [250, 137, 44]],
+        [.70, [236, 78, 48]],
+        [1, [191, 30, 40]]
     ];
 
     function getColor(ratio) {
@@ -687,7 +688,7 @@
         const [high, to] = heatStops[upper];
         const t = (ratio - low) / (high - low);
         const rgb = from.map((channel, i) => Math.round(channel + (to[i] - channel) * t));
-        return `rgba(${rgb.join(', ')}, .64)`;
+        return `rgba(${rgb.join(', ')}, .62)`;
     }
 
     const legendStops = heatStops.map(([ratio]) => `${getColor(ratio)} ${Math.round(ratio * 100)}%`);
