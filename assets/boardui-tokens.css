@@ -39,10 +39,10 @@
   --color-accent-950: var(--color-blue-950);
 
   --color-text-primary: var(--color-neutral-950);
-  --color-text-secondary: var(--color-neutral-500);
-  --color-text-tertiary: var(--color-neutral-400);
-  --color-text-placeholder: var(--color-neutral-400);
-  --color-text-disabled: var(--color-neutral-300);
+  --color-text-secondary: #595959;
+  --color-text-tertiary: #666666;
+  --color-text-placeholder: var(--color-neutral-500);
+  --color-text-disabled: var(--color-neutral-400);
   --color-text-white: var(--color-white);
   --color-foreground-icon-secondary: var(--color-neutral-500);
   --color-background-full: var(--color-white);
@@ -102,9 +102,9 @@
   --color-chart-8: #fdc700;
   --color-chart-9: #7c86ff;
 
-  --gradient-button-primary-default: linear-gradient(180deg, var(--color-accent-500), var(--color-accent-600));
-  --gradient-button-primary-hover: linear-gradient(180deg, var(--color-accent-400), var(--color-accent-500));
-  --gradient-button-primary-active: linear-gradient(180deg, var(--color-accent-600), var(--color-accent-700));
+  --gradient-button-primary-default: linear-gradient(180deg, var(--color-accent-600), var(--color-accent-700));
+  --gradient-button-primary-hover: linear-gradient(180deg, var(--color-accent-500), var(--color-accent-600));
+  --gradient-button-primary-active: linear-gradient(180deg, var(--color-accent-700), var(--color-accent-800));
   --gradient-button-primary-disabled: linear-gradient(180deg, var(--color-neutral-200), var(--color-neutral-300));
   --gradient-button-danger-default: linear-gradient(180deg, #fb2c36, #e7000b);
   --gradient-button-danger-hover: linear-gradient(180deg, #ff6467, #fb2c36);
