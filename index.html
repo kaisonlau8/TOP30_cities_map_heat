@@ -81,29 +81,52 @@
         }
 
         .select-group select {
-            background: var(--card);
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            background-color: var(--card);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Crect x='0.5' y='0.5' width='21' height='21' rx='6' fill='%23f5f5f5' stroke='%23e8e8e8'/%3E%3Cpath d='M7.25 9.5 11 13.25 14.75 9.5' fill='none' stroke='%23525252' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 6px center;
+            background-size: 22px 22px;
             color: var(--text);
             border: 1px solid var(--color-border-button-default);
             border-radius: var(--radius-2lg);
-            padding: 4px 8px;
+            padding: 0 38px 0 12px;
+            height: 36px;
             min-height: 36px;
-            font: var(--type-body);
-            min-width: 112px;
+            font-family: var(--font-sans);
+            font-size: var(--text-body);
+            line-height: normal;
+            vertical-align: middle;
+            min-width: 128px;
             max-width: 100%;
             cursor: pointer;
             box-shadow: var(--shadow-xs);
-            transition: border-color 0.2s;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+        .select-group select::-ms-expand { display: none; }
+        @supports selector(select::picker-icon) {
+            .select-group select::picker-icon { display: none !important; content: none !important; }
+        }
+        @media (hover: hover) {
+            .select-group select:hover:not(:disabled) {
+                border-color: var(--color-border-button-hover);
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Crect x='0.5' y='0.5' width='21' height='21' rx='6' fill='%23eff6ff' stroke='%23bedbff'/%3E%3Cpath d='M7.25 9.5 11 13.25 14.75 9.5' fill='none' stroke='%23155dfb' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            }
         }
 
         .select-group select:focus {
             outline: none;
-            border-color: var(--color-border-focus-ring);
+            border-color: var(--color-accent-400);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Crect x='0.5' y='0.5' width='21' height='21' rx='6' fill='%23eff6ff' stroke='%23bedbff'/%3E%3Cpath d='M7.25 9.5 11 13.25 14.75 9.5' fill='none' stroke='%23155dfb' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
             box-shadow: var(--shadow-focus-ring);
         }
 
         .select-group select:disabled {
             color: var(--text-dim);
-            background: var(--color-background-primary-disabled);
+            background-color: var(--color-background-primary-disabled);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Crect x='0.5' y='0.5' width='21' height='21' rx='6' fill='%23f5f5f5' stroke='%23ebebeb'/%3E%3Cpath d='M7.25 9.5 11 13.25 14.75 9.5' fill='none' stroke='%23a3a3a3' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
             cursor: not-allowed;
         }
 
@@ -519,7 +542,7 @@
 
         @media (max-width: 860px) {
             .stats-bar { margin-left: 0; }
-            .select-group select { font-size: var(--text-headline); min-height: 44px; }
+            .select-group select { font-size: var(--text-headline); height: 44px; min-height: 44px; padding: 0 42px 0 14px; background-position: right 9px center; background-size: 24px 24px; }
         }
 
         @media (max-width: 540px) {
