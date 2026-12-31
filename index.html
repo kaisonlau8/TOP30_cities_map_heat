@@ -41,7 +41,8 @@
         .header {
             background: var(--card);
             border-bottom: 1px solid var(--border);
-            padding: 12px 16px;
+            min-height: 56px;
+            padding: 10px 24px;
             display: flex;
             align-items: center;
             gap: 8px 16px;
@@ -53,7 +54,7 @@
         .header-title {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
             font: var(--type-title-3);
             color: var(--text);
             white-space: nowrap;
@@ -533,6 +534,7 @@
 
         .zoom-val {
             font: var(--type-caption-1-semibold);
+            font-variant-numeric: tabular-nums;
             color: var(--text);
             min-width: 28px;
             text-align: center;
@@ -588,10 +590,10 @@
         </div>
     </div>
     <div class="header-toggles">
-        <label class="toggle-item"><input type="checkbox" id="toggleName" checked><span class="toggle-switch"></span>区名</label>
-        <label class="toggle-item"><input type="checkbox" id="toggleCount" checked><span class="toggle-switch"></span>用户数</label>
-        <label class="toggle-item"><input type="checkbox" id="toggleStoreName" checked><span class="toggle-switch"></span>店名</label>
-        <label class="toggle-item"><input type="checkbox" id="toggleStar" checked><span class="toggle-switch"></span>门店标记</label>
+        <label class="toggle-item"><input type="checkbox" id="toggleName" checked><span class="toggle-switch"></span>区县名</label>
+        <label class="toggle-item"><input type="checkbox" id="toggleCount" checked><span class="toggle-switch"></span>客户数</label>
+        <label class="toggle-item"><input type="checkbox" id="toggleStoreName" checked><span class="toggle-switch"></span>门店名</label>
+        <label class="toggle-item"><input type="checkbox" id="toggleStar" checked><span class="toggle-switch"></span>门店标点</label>
     </div>
     <div class="stats-bar">
         <div class="stat-item">
@@ -620,14 +622,14 @@
     </div>
     <div class="placeholder" id="placeholder">
         <svg class="placeholder-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
-        <div class="placeholder-text">请选择省份和城市查看热力图</div>
+        <div class="placeholder-text">请选择省份与城市以查看客户分布热力图</div>
     </div>
     <div class="legend hidden" id="legend">
         <div class="legend-title">客户密度</div>
         <div class="legend-bar"></div>
         <div class="legend-labels">
-            <span>少</span>
-            <span>多</span>
+            <span>低</span>
+            <span>高</span>
         </div>
         <div class="legend-star">
             <svg class="map-store-star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>
